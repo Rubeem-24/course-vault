@@ -6,7 +6,7 @@
 
 Store coursework by semester and course, open it in the browser and share folders with classmates.
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-5b5cf0?style=for-the-badge)](https://rubeem-24.github.io/coursevault/)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-5b5cf0?style=for-the-badge)](https://rubeem-24.github.io/course-vault/)
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
