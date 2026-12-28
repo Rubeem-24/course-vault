@@ -410,18 +410,18 @@ render=function(){
   tog.onclick=()=>{document.body.classList.toggle('shut');arrow()};layout.prepend(tog);
   if(window.innerWidth<=720)layout.insertBefore(tog,aside);
   right.querySelectorAll('.row').forEach(r=>r.childNodes.forEach(n=>{if(n.nodeType===3&&n.textContent.includes('/'))n.textContent=' → '}));
-  if(tab==='home'&&!shared&&right.querySelector('.grid')){
-    const box=el('<div><input id="find" type="search" placeholder="Search all folders and files"><div></div></div>');
+  if(tab==='home'&&right.querySelector('.grid')){
+    const box=el(`<div><input id="find" type="search" placeholder="${shared?'Search this shared folder':'Search all folders and files'}"><div></div></div>`);
     right.querySelector('.grid').before(box);box.firstChild.oninput=e=>search(e.target.value,box.lastChild);
   }
   if(tab==='set')settings(right.querySelector('section'));
   if(tab!=='home'||cur||shared){const b=el('<button style="align-self:flex-start;margin-bottom:10px">← Back</button>');b.onclick=goBack;right.prepend(b)}
 };
-function trail(id){const p=[];for(let f=S.folders.find(x=>x.id===id);f;f=S.folders.find(x=>x.id===f.parent))p.unshift(f.name);return p.join(' → ')}
+function trail(id){const all=(shared||S).folders,p=[];for(let f=all.find(x=>x.id===id);f;f=all.find(x=>x.id===f.parent))p.unshift(f.name);return p.join(' → ')}
 function search(q,out){
   q=q.trim().toLowerCase();out.innerHTML='';if(!q)return;
   const hit=x=>x.name.toLowerCase().includes(q);
-  const rows=[...S.folders.filter(hit).map(f=>[f,'📁',()=>go(f.id)]),...S.files.filter(hit).map(f=>[f,'📄',()=>f.url?window.open(f.url,'_blank','noopener'):viewFile(f.id)])];
+  const rows=[...(shared||S).folders.filter(hit).map(f=>[f,'📁',()=>shared?inShared(f.id):go(f.id)]),...(shared||S).files.filter(hit).map(f=>[f,'📄',()=>f.url?/^https:/.test(f.url)&&window.open(f.url,'_blank','noopener'):viewFile(f.id)])];
   rows.forEach(([x,icon,open])=>{const r=el(`<div class="item"><a href="#">${icon} ${esc(x.name)}</a><small>${esc(trail(x.parent))}</small></div>`);r.firstChild.onclick=e=>{e.preventDefault();open()};out.append(r)});
   if(!rows.length)out.textContent='No matches.';
 }
