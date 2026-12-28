@@ -122,14 +122,14 @@ aside .item>*{display:block}
 </head>
 <body>
 <div id="intro" aria-hidden="true" onclick="this.remove()"><div class="f"><i class="back"></i><i class="paper"></i><i class="paper"></i><i class="paper"></i><i class="front"></i></div><strong>Course Vault</strong></div>
-<header><div><h1 id="hi">My Semesters</h1><span id="sub">Your coursework in one place.</span></div></header>
+<header><div><h1 id="hi">Course Vault</h1><span id="sub">Your coursework in one place.</span></div></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>
 // Paste your two values from Supabase here
 const SUPABASE_URL='https://dgkmqmvsrdyiqujmdfbk.supabase.co';
-const SUPABASE_KEY='sb_publishable_Zx_fiw4BclfnApuCCfKkMA_P-aAr7W9';
+const SUPABASE_KEY='PASTE_ANON_PUBLIC_KEY';
 let tab='home', last='', db, S={name:'',phone:'',color:'#3d5afe',folders:[],files:[],rem:[]}, cur=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -249,16 +249,7 @@ async function viewFile(id){
       const types={svg:'image/svg+xml'}, url=URL.createObjectURL(types[ext]?new Blob([blob],{type:types[ext]}):blob);
       v.dataset.url=url;return show(make(media,{src:url,controls:true,alt:name}));
     }
-    if(ext==='pdf'){
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-      const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise;
-      box.textContent='';
-      for(let i=1;i<=pdf.numPages&&v.isConnected;i++){
-        const page=await pdf.getPage(i), vp=page.getViewport({scale:1.6}), c=make('canvas',{width:vp.width,height:vp.height});
-        box.append(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-      }
-      return;
-    }
+    if(ext==='pdf')return await showPdf(v,box,blob);
     if(/^(txt|md|csv|json|c|cpp|h|py|java|js|html|css|sql|ipynb|r)$/.test(ext))return show(make('pre',{textContent:await blob.text()}));
     box.textContent='This file type can’t be previewed. Use Download instead.';
   }catch(e){box.textContent='Could not open this file: '+e.message}
@@ -370,6 +361,113 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!bu
 setInterval(()=>{if(user&&!busy&&S.name&&document.activeElement.tagName!=='INPUT')render()},60000);
 if(!window.supabase||SUPABASE_URL.startsWith('PASTE'))$('app').innerHTML='<section>Add your Supabase URL and key in index.html, then reload.</section>';
 else{sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);sb.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;load()}else loginScreen()})}
+</script>
+<style>
+.menu{display:none}
+aside{padding:0}.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:28px 1.2vw;overflow:auto}
+.side .foot{margin-top:auto;padding-top:16px}.side .foot button{width:100%;margin-top:10px;display:flex;justify-content:space-between}
+.layout{transition:grid-template-columns .35s}
+.tog{position:fixed;left:20%;top:50%;transform:translateX(-50%);z-index:8;border-radius:50%;width:38px;height:38px;padding:0}
+.tog:hover{transform:translateX(-50%) scale(1.1)}
+.shut .layout{grid-template-columns:0 minmax(0,100%)}.shut aside{overflow:hidden;visibility:hidden;border:0}.shut .tog{left:24px}
+.folder>b{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 24px}
+main>section,main>section .row{text-align:center;justify-content:center}
+#find{width:100%;margin-top:14px}
+#pt{display:flex;gap:8px;justify-content:center;align-items:center;padding-bottom:8px}#pn{width:70px}
+#pw{display:flex;height:calc(100% - 56px);gap:10px}#th{width:120px;overflow:auto;flex:none}#th canvas{width:90px;cursor:pointer;outline:1px solid var(--line)}
+#th .on canvas{outline:3px solid var(--a)}
+#pg{flex:1;overflow:auto;position:relative;background:#7775;border-radius:12px;padding:12px}#pg>div{margin:0 auto 14px;background:#fff;width:max-content}#pg canvas{display:block;max-width:none;margin:0}
+@media(max-width:720px){.side{position:static;height:auto}.tog{position:static;transform:none;justify-self:start;order:-1;margin:8px}.tog:hover{transform:none}.shut aside{display:none}#th{display:none}}
+</style>
+<script>
+const baseRender=render, baseSave=save, baseLogin=loginScreen;
+save=()=>{S.rem.forEach(r=>r.ts=new Date(r.at).toISOString());return baseSave()};
+const el=h=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+function goBack(){
+  if(tab!=='home')tab='home';
+  else if(shared){if(shared.cur===shared.root)return leaveShared();shared.cur=shared.folders.find(f=>f.id===shared.cur).parent}
+  else cur=S.folders.find(f=>f.id===cur).parent;
+  render();
+}
+render=function(){
+  baseRender();
+  const layout=document.querySelector('.layout');if(!layout)return;
+  const aside=layout.querySelector('aside'), right=$('right'), side=el('<div class="side"></div>'), foot=el('<div class="foot"></div>');
+  const [tasks,bar]=aside.children;
+  const h=tasks.querySelector('h2'), head=el('<div class="row" style="justify-content:space-between"></div>'), add=el('<button class="p">+ Reminder</button>');
+  add.onclick=()=>{tab='rem';render()};h.replaceWith(head);head.append(h,add);
+  if(bar)foot.append(bar);
+  const me=el(`<button><span>${esc(S.name)}</span><span>›</span></button>`);me.onclick=()=>{tab='set';render()};foot.append(me);
+  side.append(tasks,foot);aside.append(side);
+  const tog=el('<button class="tog" aria-label="Show or hide sidebar"></button>');
+  const arrow=()=>tog.textContent=document.body.classList.contains('shut')?'›':'‹';arrow();
+  tog.onclick=()=>{document.body.classList.toggle('shut');arrow()};layout.prepend(tog);
+  if(window.innerWidth<=720)layout.insertBefore(tog,aside);
+  right.querySelectorAll('.row').forEach(r=>r.childNodes.forEach(n=>{if(n.nodeType===3&&n.textContent.includes('/'))n.textContent=' → '}));
+  if(tab==='home'&&!shared&&right.querySelector('.grid')){
+    const box=el('<div><input id="find" type="search" placeholder="Search all folders and files"><div></div></div>');
+    right.querySelector('.grid').before(box);box.firstChild.oninput=e=>search(e.target.value,box.lastChild);
+  }
+  if(tab==='set')settings(right.querySelector('section'));
+  if(tab!=='home'||cur||shared){const b=el('<button style="align-self:flex-start;margin-bottom:10px">← Back</button>');b.onclick=goBack;right.prepend(b)}
+};
+function trail(id){const p=[];for(let f=S.folders.find(x=>x.id===id);f;f=S.folders.find(x=>x.id===f.parent))p.unshift(f.name);return p.join(' → ')}
+function search(q,out){
+  q=q.trim().toLowerCase();out.innerHTML='';if(!q)return;
+  const hit=x=>x.name.toLowerCase().includes(q);
+  const rows=[...S.folders.filter(hit).map(f=>[f,'📁',()=>go(f.id)]),...S.files.filter(hit).map(f=>[f,'📄',()=>f.url?window.open(f.url,'_blank','noopener'):viewFile(f.id)])];
+  rows.forEach(([x,icon,open])=>{const r=el(`<div class="item"><a href="#">${icon} ${esc(x.name)}</a><small>${esc(trail(x.parent))}</small></div>`);r.firstChild.onclick=e=>{e.preventDefault();open()};out.append(r)});
+  if(!rows.length)out.textContent='No matches.';
+}
+function settings(sec){
+  sec.querySelectorAll('button').forEach(b=>{if(b.textContent.startsWith('Change name'))b.parentElement.remove()});
+  const box=el(`<div><h2>Profile</h2><div class="row"><input id="sn" value="${esc(S.name)}" aria-label="Name"><input id="sp" value="${esc(S.phone)}" aria-label="Phone with country code"><input id="sk" value="${esc(S.wakey||'')}" placeholder="CallMeBot API key"><button class="p" id="sv">Save</button></div>
+  <h2 style="margin-top:20px">Password</h2><div class="row"><input id="np" type="password" placeholder="New password" autocomplete="new-password"><button id="cp">Change password</button><button id="rp">Email me a reset link</button></div></div>`);
+  sec.append(box);
+  $('sv').onclick=()=>{const p=$('sp').value.replace(/\D/g,'');if(!$('sn').value.trim()||p.length<10)return alert('Enter a name and a number with country code.');S.name=$('sn').value.trim();S.phone=p;S.wakey=$('sk').value.trim();save()};
+  $('cp').onclick=async()=>{const r=await sb.auth.updateUser({password:$('np').value});alert(r.error?r.error.message:'Password changed.');if(!r.error)$('np').value=''};
+  $('rp').onclick=()=>reset(user.email);
+}
+async function reset(email){
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  alert(r.error?r.error.message:'If that account exists, a reset link has been emailed.');
+}
+loginScreen=function(){
+  baseLogin();const b=el('<button style="margin-top:12px">Forgot password?</button>');
+  b.onclick=()=>{const e=$('em').value.trim();e?reset(e):alert('Type your email first.')};$('app').querySelector('section').append(b);
+};
+if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{
+  const p=prompt('Enter a new password (6+ characters)');if(!p)return;
+  const r=await sb.auth.updateUser({password:p});alert(r.error?r.error.message:'Password updated.');
+})});
+async function showPdf(v,box,blob){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise, n=pdf.numPages;
+  box.style.overflow='hidden';
+  box.innerHTML=`<div id="pt"><button id="zo">−</button><span id="zl"></span><button id="zi">+</button><input id="pn" type="number" min="1" max="${n}" value="1"> / ${n}</div><div id="pw"><div id="th"></div><div id="pg"></div></div>`;
+  const pg=$('pg'), th=$('th'), first=(await pdf.getPage(1)).getViewport({scale:1});
+  let zoom=Math.min(1.5,(pg.clientWidth-30)/first.width), seen;
+  async function paint(d,scale){
+    const page=await pdf.getPage(+d.dataset.n), vp=page.getViewport({scale}), r=window.devicePixelRatio||1, c=document.createElement('canvas');
+    c.width=vp.width*r;c.height=vp.height*r;c.style.width=vp.width+'px';c.style.height=vp.height+'px';
+    d.replaceChildren(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp,transform:[r,0,0,r,0,0]}).promise;
+  }
+  const lazy=(root,scale)=>{const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){o.unobserve(e.target);paint(e.target,scale())}}),{root,rootMargin:'300px'});return o};
+  const thumbs=lazy(th,()=>90/first.width), pages=[];
+  for(let i=1;i<=n;i++){
+    const t=el(`<div data-n="${i}" style="min-height:120px;margin-bottom:10px"></div>`), d=el(`<div data-n="${i}"></div>`);
+    t.onclick=()=>jump(i);th.append(t);pg.append(d);pages.push(d);thumbs.observe(t);
+  }
+  function draw(){
+    seen?.disconnect();seen=lazy(pg,()=>zoom);$('zl').textContent=Math.round(zoom*100)+'%';
+    pages.forEach(d=>{d.replaceChildren();d.style.width=first.width*zoom+'px';d.style.minHeight=first.height*zoom+'px';seen.observe(d)});
+  }
+  const jump=i=>{const d=pages[Math.max(1,Math.min(n,i))-1];if(d)pg.scrollTop=d.offsetTop-10};
+  const setZoom=z=>{const at=+$('pn').value;zoom=Math.max(.3,Math.min(3,z));draw();jump(at)};
+  $('zo').onclick=()=>setZoom(zoom/1.2);$('zi').onclick=()=>setZoom(zoom*1.2);$('pn').onchange=e=>jump(+e.target.value);
+  pg.onscroll=()=>{const i=pages.findIndex(d=>d.offsetTop+d.offsetHeight>pg.scrollTop+pg.clientHeight/3);if(i<0)return;$('pn').value=i+1;[...th.children].forEach((t,k)=>t.classList.toggle('on',k===i))};
+  draw();
+}
 </script>
 </body>
 </html>
