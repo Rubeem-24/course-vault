@@ -249,7 +249,7 @@ async function viewFile(id){
       const types={svg:'image/svg+xml'}, url=URL.createObjectURL(types[ext]?new Blob([blob],{type:types[ext]}):blob);
       v.dataset.url=url;return show(make(media,{src:url,controls:true,alt:name}));
     }
-    if(ext==='pdf')return await showPdf(v,box,blob);
+    if(ext==='pdf')return await showPdf(v,box,blob,id);
     if(/^(txt|md|csv|json|c|cpp|h|py|java|js|html|css|sql|ipynb|r)$/.test(ext))return show(make('pre',{textContent:await blob.text()}));
     box.textContent='This file type can’t be previewed. Use Download instead.';
   }catch(e){box.textContent='Could not open this file: '+e.message}
@@ -384,6 +384,11 @@ main>section,main>section .row{text-align:center;justify-content:center}
 .folder>b{flex-direction:column}
 .folder .who{font-size:.9rem;margin-bottom:4px}
 .who i{font-style:normal}.folder .who i{display:none}
+#pg>div{position:relative;text-align:left}
+.textLayer{position:absolute;inset:0;overflow:hidden;line-height:1;z-index:2}
+.textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
+.textLayer ::selection{background:#3b82f655}
+.mark{position:absolute;background:#ffe60066;mix-blend-mode:multiply;pointer-events:none}
 </style>
 <script>
 const baseRender=render, baseSave=save, baseLogin=loginScreen;
@@ -446,18 +451,45 @@ if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(asyn
   const p=prompt('Enter a new password (6+ characters)');if(!p)return;
   const r=await sb.auth.updateUser({password:p});alert(r.error?r.error.message:'Password updated.');
 })});
-async function showPdf(v,box,blob){
+async function showPdf(v,box,blob,fid){
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise, n=pdf.numPages;
   box.style.overflow='hidden';
-  box.innerHTML=`<div id="pt"><button id="zo">−</button><span id="zl"></span><button id="zi">+</button><input id="pn" type="number" min="1" max="${n}" value="1"> / ${n}</div><div id="pw"><div id="th"></div><div id="pg"></div></div>`;
+  box.innerHTML=`<div id="pt"><button id="zo">−</button><span id="zl"></span><button id="zi">+</button><button id="hl" class="p">Highlight</button><input id="pn" type="number" min="1" max="${n}" value="1"> / ${n}</div><div id="pw"><div id="th"></div><div id="pg"></div></div>`;
   const pg=$('pg'), th=$('th'), first=(await pdf.getPage(1)).getViewport({scale:1});
   let zoom=Math.min(1.5,(pg.clientWidth-30)/first.width), seen;
   async function paint(d,scale){
     const page=await pdf.getPage(+d.dataset.n), vp=page.getViewport({scale}), r=window.devicePixelRatio||1, c=document.createElement('canvas');
     c.width=vp.width*r;c.height=vp.height*r;c.style.width=vp.width+'px';c.style.height=vp.height+'px';
     d.replaceChildren(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp,transform:[r,0,0,r,0,0]}).promise;
+    if(d.parentElement!==pg||d.firstChild!==c)return;
+    const t=el('<div class="textLayer"></div>');t.style.setProperty('--scale-factor',scale);d.append(t);marks(d);
+    await pdfjsLib.renderTextLayer({textContentSource:await page.getTextContent(),container:t,viewport:vp}).promise;
   }
+  const list=()=>((S.hl||{})[fid]||[]);
+  const keep=items=>{S.hl={...S.hl,[fid]:items};pages.forEach(d=>d.firstChild&&marks(d));save()};
+  function marks(d){
+    d.querySelectorAll('.mark').forEach(m=>m.remove());
+    list().filter(h=>h.p===+d.dataset.n).forEach(h=>{const m=el('<div class="mark"></div>'),[x,y,w,ht]=h.r;m.style.cssText=`left:${x*100}%;top:${y*100}%;width:${w*100}%;height:${ht*100}%`;d.append(m)});
+  }
+  $('hl').onpointerdown=e=>{
+    e.preventDefault();
+    const sel=getSelection();if(sel.isCollapsed)return alert('Select some text first, then tap Highlight.');
+    const found=[];
+    for(const q of sel.getRangeAt(0).getClientRects()){
+      const d=pages.find(d=>{const b=d.getBoundingClientRect(),y=q.top+q.height/2;return y>b.top&&y<b.bottom});
+      if(!d||q.width<2)continue;
+      const b=d.getBoundingClientRect();
+      if(q.height<b.height/4)found.push({p:+d.dataset.n,r:[(q.left-b.left)/b.width,(q.top-b.top)/b.height,q.width/b.width,q.height/b.height]});
+    }
+    sel.removeAllRanges();if(found.length)keep([...list(),...found]);
+  };
+  pg.onclick=e=>{
+    const d=pages.find(d=>d.contains(e.target));if(!d||!getSelection().isCollapsed)return;
+    const b=d.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+    const left=list().filter(h=>!(h.p===+d.dataset.n&&x>=h.r[0]&&x<=h.r[0]+h.r[2]&&y>=h.r[1]&&y<=h.r[1]+h.r[3]));
+    if(left.length<list().length&&confirm('Remove this highlight?'))keep(left);
+  };
   const lazy=(root,scale)=>{const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){o.unobserve(e.target);paint(e.target,scale())}}),{root,rootMargin:'300px'});return o};
   const thumbs=lazy(th,()=>90/first.width), pages=[];
   for(let i=1;i<=n;i++){
