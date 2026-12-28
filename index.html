@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Semesters</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
+<style>
+:root{--a:#5b5cf0;--bg:color-mix(in srgb,var(--a) 5%,#f8f9fc);--card:#ffffffd9;--ink:#141a2e;--line:color-mix(in srgb,var(--a) 16%,#e4e6ee);--sh:0 14px 36px color-mix(in srgb,var(--a) 14%,transparent)}
+@media(prefers-color-scheme:dark){:root{--bg:color-mix(in srgb,var(--a) 7%,#0e1018);--card:#1b1f2ed9;--ink:#eef0fa;--line:#ffffff1c;--sh:0 14px 36px #0006;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;background:var(--bg);padding-bottom:100px}
+header{margin:12px;border-radius:28px;color:#fff;padding:36px 24px 70px;position:relative;overflow:hidden;background:linear-gradient(120deg,var(--a),color-mix(in srgb,var(--a) 45%,#0b0d22),var(--a));background-size:250% 250%;animation:flow 12s ease infinite}
+header:before,header:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:#ffffff20;filter:blur(8px);right:-50px;top:-70px;animation:float 8s ease-in-out infinite alternate}
+header:after{width:140px;height:140px;right:28%;top:70px;animation-delay:-4s}
+header div{max-width:860px;margin:auto;position:relative;z-index:1}
+h1{margin:0;font-size:clamp(2rem,7vw,3.2rem);line-height:1.1;animation:rise .7s both}
+main{max-width:860px;margin:-42px auto 0;padding:0 20px;position:relative;z-index:2}
+section{background:var(--card);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:24px;padding:20px;margin-bottom:18px;box-shadow:var(--sh)}
+h2{font-size:1.25rem;margin:0 0 12px}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:14px;padding:10px 15px;background:var(--card)}
+input:focus{outline:3px solid color-mix(in srgb,var(--a) 45%,transparent)}
+button{cursor:pointer;transition:transform .2s,box-shadow .2s}
+button:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+button:active{transform:scale(.95)}
+.p{border:0;color:#fff;font-weight:500;background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 65%,#000))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:18px;margin:24px 0}
+.folder{position:relative;margin-top:10px;padding:18px 14px 12px;border-radius:0 20px 20px 20px;color:#fff;background:linear-gradient(145deg,var(--a),color-mix(in srgb,var(--a) 55%,#000));transition:transform .3s cubic-bezier(.2,1.6,.4,1),box-shadow .3s}
+.folder:before{content:"";position:absolute;left:0;top:-12px;width:46%;height:13px;border-radius:14px 14px 0 0;background:var(--a)}
+.folder:hover{transform:translateY(-8px) rotate(-1deg);box-shadow:var(--sh)}
+.folder>b{display:block;cursor:pointer;font-size:1.2rem;min-height:66px;overflow-wrap:anywhere}
+.folder button{background:#ffffff25;border:0;color:#fff;padding:4px 10px;font-size:.85rem}
+.item{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);z-index:5;white-space:nowrap}
+nav button{border:0;background:none}
+nav .p{background:var(--a)}
+small{opacity:.7}
+.due{color:#e5484d;font-weight:700;opacity:1;animation:pulse 1.4s infinite}
+.in section,.in .folder,.in .item{animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards}
+.in section:nth-of-type(2),.in .folder:nth-child(2),.in .item:nth-child(2){animation-delay:.08s}
+.in section:nth-of-type(3),.in .folder:nth-child(3),.in .item:nth-child(3){animation-delay:.16s}
+.in .folder:nth-child(n+4){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@keyframes flow{50%{background-position:100% 100%}}
+@keyframes float{to{transform:translate(-30px,35px) scale(1.15)}}
+@keyframes pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#viewer{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;animation:rise .3s}
+#viewer>.row{padding:10px;justify-content:space-between;flex-wrap:nowrap}
+#viewer b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#body{flex:1;overflow:auto;padding:10px;text-align:center}
+#body img,#body video,#body canvas{max-width:100%;margin-bottom:10px}
+#body iframe{width:100%;height:100%;border:0}
+#body pre{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+header{text-align:center;padding:48px 24px 76px;background-image:linear-gradient(120deg,var(--a),#8b5cf6,#ec4899,var(--a))}
+main{max-width:1150px}
+header div{max-width:1100px}
+.layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:18px;align-items:start}
+@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}}
+body{padding-bottom:30px}
+.menu{position:fixed;top:24px;right:24px;z-index:10}
+.menu>button{font-size:1.4rem;line-height:1;background:var(--card)}
+.menu>div{position:absolute;right:0;top:100%;padding-top:6px;display:none}
+.menu:hover>div,.menu:focus-within>div{display:block;animation:rise .25s}
+.drop{display:grid;gap:4px;padding:6px;min-width:160px;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh)}
+.file{flex-wrap:nowrap}
+.file>a{text-decoration:none;color:var(--a);font-weight:500;cursor:pointer;overflow-wrap:anywhere;min-width:0;filter:brightness(1.15)}
+.file>a:hover{text-decoration:underline}
+details{position:relative}
+details>summary{list-style:none;cursor:pointer;padding:2px 14px;font-size:1.4rem;border-radius:10px}
+summary::-webkit-details-marker{display:none}
+details>.drop{position:absolute;right:0;top:100%;z-index:6}
+details[open]{z-index:6}
+.folder>b{padding-right:30px}
+.folder>details{position:absolute;top:8px;right:6px}
+.folder>details>summary{padding:0 10px}
+.folder .drop button{color:var(--ink);background:var(--card);padding:8px 12px;font-size:1rem}
+.folder:has(details[open]){z-index:7}
+.bar{justify-content:space-between;flex-wrap:nowrap;align-items:flex-start}
+.layout.solo{grid-template-columns:minmax(0,1fr)}
+[hidden]{display:none!important}
+#intro{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:26px;color:#fff;background:radial-gradient(circle at 50% 40%,#6d5df6,#1a1240 75%);animation:leave .7s 2.4s cubic-bezier(.7,0,.3,1) forwards}
+#intro .f{position:relative;width:150px;height:105px;perspective:500px;animation:pop .6s cubic-bezier(.2,1.7,.4,1) both}
+#intro i{position:absolute;display:block}
+#intro .back{inset:0;background:#f59e0b;border-radius:6px 14px 14px 14px}
+#intro .back:before{content:"";position:absolute;top:-14px;left:0;width:60px;height:16px;background:#f59e0b;border-radius:10px 10px 0 0}
+#intro .paper{left:25px;top:14px;width:100px;height:80px;border-radius:8px;background:#fff;animation:fly .8s .8s cubic-bezier(.2,1.5,.4,1) forwards}
+#intro .paper:nth-child(3){background:#c7d2fe;--x:-48px;--r:-18deg}
+#intro .paper:nth-child(4){background:#fbcfe8;--x:48px;--r:18deg;animation-delay:.95s}
+#intro .front{inset:20px 0 0;background:#fbbf24;border-radius:12px;transform-origin:bottom;animation:flap .6s .6s forwards}
+#intro strong{font-size:2rem;animation:rise .7s 1.2s both}
+@keyframes pop{from{transform:scale(0)}}
+@keyframes flap{to{transform:rotateX(-35deg)}}
+@keyframes fly{to{transform:translate(var(--x,0),-62px) rotate(var(--r,0deg))}}
+@keyframes leave{to{clip-path:circle(0 at 50% 50%);visibility:hidden}}
+#intro{clip-path:circle(150% at 50% 50%)}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}
+.who{opacity:.55;font-weight:400}
+dialog{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:22px;width:min(440px,92vw);padding:20px}
+dialog::backdrop{background:#0008}
+/* full-screen layout */
+body{display:flex;flex-direction:column;padding:0;min-height:100vh;font-size:clamp(16px,.5vw + 11px,20px)}
+header{margin:0;border-radius:0;padding:36px 90px}
+header div{max-width:none}
+main{flex:1;display:flex;flex-direction:column;max-width:none;width:100%;margin:0;padding:0}
+main>section{width:min(640px,92%);margin:30px auto}
+.layout{flex:1;display:grid;grid-template-columns:20% minmax(0,80%);gap:0;align-items:stretch}
+aside{background:var(--card);border-right:1px solid var(--line);padding:28px 2vw}
+aside section{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0}
+aside h2{font-size:1.6rem}
+aside .item{display:block;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line);border-left:6px solid var(--a);border-radius:14px}
+aside .item>*{display:block}
+#right{display:flex;flex-direction:column;padding:24px 2vw;min-width:0}
+#right>section:last-child{flex:1;margin-bottom:0;padding:28px}
+#right h2{font-size:1.6rem}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:26px}
+.folder{padding:24px 20px}
+.folder>b{font-size:1.45rem;min-height:110px}
+@media(max-width:720px){.layout{display:flex;flex-direction:column}aside{border-right:0;border-bottom:1px solid var(--line)}header{padding:30px 70px}#right{flex:1}}
+</style>
+</head>
+<body>
+<div id="intro" aria-hidden="true" onclick="this.remove()"><div class="f"><i class="back"></i><i class="paper"></i><i class="paper"></i><i class="paper"></i><i class="front"></i></div><strong>My Semesters</strong></div>
+<header><div><h1 id="hi">My Semesters</h1><span id="sub">Your coursework in one place.</span></div></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script>
+// Paste your two values from Supabase here
+const SUPABASE_URL='https://dgkmqmvsrdyiqujmdfbk.supabase.co';
+const SUPABASE_KEY='sb_publishable_Zx_fiw4BclfnApuCCfKkMA_P-aAr7W9';
+let tab='home', last='', db, S={name:'',phone:'',color:'#3d5afe',folders:[],files:[],rem:[]}, cur=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let sb, user, busy=0;
+const must=r=>{if(r.error)throw r.error;return r.data};
+const path=id=>(shared&&shared.files.some(f=>f.id===id)?shared.owner:user.id)+'/'+id;
+const fileName=id=>[...S.files,...(shared?shared.files:[])].find(f=>f.id===id).name;
+const cloud={
+  meta:{put:async v=>must(await sb.from('app_state').upsert({user_id:user.id,data:v}))},
+  files:{
+    put:async(file,id)=>{
+      const {url}=await api({action:'upload',id,size:file.size});
+      try{const r=await fetch(url,{method:'PUT',body:file,headers:{'Content-Type':file.type||'application/octet-stream'}});if(!r.ok)throw new Error('upload failed ('+r.status+')')}
+      catch(e){await api({action:'remove',id});throw e}
+    },
+    get:async id=>{const r=await fetch(await fileUrl(id));if(!r.ok)throw new Error('download failed ('+r.status+')');return r.blob()},
+    delete:async id=>{await api({action:'remove',id});must(await sb.storage.from('files').remove([path(id)]))}
+  }
+};
+async function api(body){
+  const {data,error}=await sb.functions.invoke('files',{body});
+  if(!error)return data;
+  let msg=error.message;try{msg=(await error.context.json()).error||msg}catch{}
+  throw new Error(msg);
+}
+// New files live in Backblaze B2. Older ones are still in Supabase.
+async function fileUrl(id){
+  const {url}=await api({action:'url',id,owner:path(id).split('/')[0]});
+  return url||must(await sb.storage.from('files').createSignedUrl(path(id),300)).signedUrl;
+}
+const tx=async(store,mode,fn)=>{busy++;try{return await fn(cloud[store])}finally{busy--}};
+async function save(){try{await tx('meta','readwrite',s=>s.put(S,'s'))}catch(e){alert('Not saved: '+e.message+'. Check your internet and reload.')}render()}
+
+function render(){
+  document.documentElement.style.setProperty('--a',S.color);
+  if(!S.name){
+    $('app').innerHTML=`<section><h2>Set up your space</h2><div class="row"><input id="n" placeholder="Your name"><input id="ph" placeholder="WhatsApp, e.g. 923001234567" inputmode="tel"><button class="p" onclick="setup()">Get started</button></div></section>`;return}
+  $('hi').textContent='Welcome, '+S.name;
+  const path=[];for(let f=S.folders.find(x=>x.id===cur);f;f=S.folders.find(x=>x.id===f.parent))path.unshift(f);
+  const kids=S.folders.filter(f=>f.parent===cur);
+  const hint=['Add a semester, e.g. Semester 1','Add a course folder','Add folders like Midterm, Final, Quiz, Assignments'][path.length]||'Add a folder or upload files';
+  const todo=S.rem.filter(r=>!r.done).sort((a,b)=>a.at.localeCompare(b.at));
+  const when=r=>`<small class="${new Date(r.at)<=new Date()?'due':''}">${new Date(r.at)<=new Date()?'Due now, ':''}${new Date(r.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})}</small>`;
+  const view=tab+cur;$('app').className=view!==last?'in':'';last=view;
+  const page=[`
+  <section><h2>Upcoming tasks</h2>${todo.slice(0,3).map(r=>`<div class="item"><span>${esc(r.msg)}</span>${when(r)}</div>`).join('')||'<small>Nothing coming up. Add a reminder below.</small>'}</section>`,`
+  <section>
+    <div class="row bar"><div class="row"><button onclick="go(null)">All semesters</button>${path.map(f=>`/ <button onclick="go('${f.id}')">${esc(f.name)}</button>`).join('')}</div><details><summary aria-label="Add">⋮</summary><div class="drop"><button onclick="this.closest('details').open=false;$('newf').hidden=false;$('fn').focus()">Create folder</button><button onclick="this.closest('details').open=false;$('pick').click()">Upload files</button><button onclick="this.closest('details').open=false;linkBox()">Add link</button></div></details></div>
+    <input id="pick" type="file" multiple hidden onchange="up(this.files)">
+    <div class="grid">${kids.map(f=>`<div class="folder"><b tabindex="0" role="button" onclick="go('${f.id}')" onkeydown="if(event.key=='Enter')go('${f.id}')">${esc(f.name)}</b><details><summary aria-label="Folder options">⋮</summary><div class="drop"><button onclick="shareBox('${f.id}')">Add a fellow</button><button onclick="ren('${f.id}')">Rename</button><button onclick="delF('${f.id}')">Delete</button></div></details></div>`).join('')}</div>
+    <div class="row" id="newf" hidden><input id="fn" placeholder="${hint}" style="flex:1;min-width:200px" onkeydown="if(event.key=='Enter')addF()"><button class="p" onclick="addF()">Create</button><button onclick="render()">Cancel</button></div>
+    ${kids.length||S.files.some(f=>f.parent===cur)?'':'<p><small>Nothing here yet. Use ⋮ to add something.</small></p>'}
+    ${S.files.filter(f=>f.parent===cur).map(f=>`<div class="item file">${f.url?linkTag(f):`<a tabindex="0" role="button" onclick="viewFile('${f.id}')" onkeydown="if(event.key=='Enter')viewFile('${f.id}')">${esc(f.name)}</a>`}<details><summary aria-label="File options">⋮</summary><div class="drop">${f.url?'':`<button onclick="openFile('${f.id}')">Download</button>`}<button onclick="delFile('${f.id}')">Delete</button></div></details></div>`).join('')}
+  </section>`,`
+  <section><h2>Reminders</h2>
+    <div class="row"><input id="msg" placeholder="Reminder message" style="flex:1;min-width:200px"><input id="at" type="datetime-local"><button class="p" onclick="addR()">Add reminder</button></div>
+    ${S.rem.map(r=>`<div class="item"><span>${r.done?'<s>'+esc(r.msg)+'</s>':esc(r.msg)}<br>${when(r)}</span><span class="row"><button onclick="wa('${r.id}')">Send to WhatsApp</button><button onclick="ics('${r.id}')">Add to calendar</button><button onclick="doneR('${r.id}')">${r.done?'Undo':'Done'}</button><button onclick="delR('${r.id}')">Delete</button></span></div>`).join('')}
+  </section>`,`
+  <section><h2>Settings</h2><div class="row">Theme ${['#3d5afe','#00796b','#8e24aa','#c2185b','#c75100','#37474f'].map(c=>`<button aria-label="Theme ${c}" style="background:${c};width:34px;height:34px" onclick="S.color='${c}';save()"></button>`).join('')}<input type="color" value="${S.color}" onchange="S.color=this.value;save()" style="height:38px;width:52px"></div><div class="row" style="margin-top:14px"><button onclick="S.name='';save()">Change name or number</button></div><div class="row" style="margin-top:14px"><button onclick="logout()">Log out</button></div>
+  <p><small>Saved to your account. Log in on any device to see your files.</small></p></section>`];
+  const main={home:page[1],rem:page[2],set:page[3]}[tab];
+  $('app').innerHTML=`<div class="menu"><button aria-label="Menu">☰</button><div><div class="drop">${[['home','Folders'],['rem','Reminders'],['set','Settings']].map(([k,l])=>`<button class="${tab===k?'p':''}" onclick="tab='${k}';render()">${l}</button>`).join('')}</div></div></div><div class="layout"><aside>${page[0]}${usageBar()}</aside><div id="right">${main}</div></div>`;
+  decorate();
+}
+function setup(){const n=$('n').value.trim(),p=$('ph').value.replace(/\D/g,'');if(!n||p.length<10){alert('Enter your name and your number with country code.');return}S.name=n;S.phone=p;navigator.storage&&navigator.storage.persist&&navigator.storage.persist();save()}
+function go(id){cur=id;render()}
+function addF(){const n=$('fn').value.trim();if(n){S.folders.push({id:uid(),name:n,parent:cur});save()}}
+function ren(id){const f=S.folders.find(x=>x.id===id),n=prompt('New name',f.name);if(n&&n.trim()){f.name=n.trim();save()}}
+async function delF(id){if(!confirm('Delete this folder and everything inside it?'))return;const ids=[id];for(let i=0;i<ids.length;i++)S.folders.filter(f=>f.parent===ids[i]).forEach(f=>ids.push(f.id));for(const f of S.files.filter(f=>ids.includes(f.parent)))await tx('files','readwrite',s=>s.delete(f.id));S.files=S.files.filter(f=>!ids.includes(f.parent));S.folders=S.folders.filter(f=>!ids.includes(f.id));await loadUsage();await sb.from('shares').delete().eq('owner_id',user.id).in('folder_id',ids);save()}
+const LIMIT=10e9; // 10 GB, the whole free B2 allowance
+let used=null;
+async function loadUsage(){const r=await sb.rpc('my_usage');used=r.error?null:Number(r.data)}
+function usageBar(){
+  if(used===null)return '';
+  return `<div style="margin-top:28px"><b>Storage used</b><br><progress value="${used}" max="${LIMIT}" style="width:100%;height:14px;accent-color:var(--a)"></progress><small>${used<1e9?(used/1e6).toFixed(1)+' MB':(used/1e9).toFixed(2)+' GB'} of 10 GB</small></div>`;
+}
+async function up(list){
+  const parent=cur;
+  for(const file of [...list]){
+    if(used!==null&&used+file.size>LIMIT){alert('Not enough space for '+file.name+'. Your limit is 10 GB.');continue}
+    const id=uid();
+    try{await tx('files','readwrite',s=>s.put(file,id));S.files.push({id,name:file.name,parent});if(used!==null)used+=file.size}
+    catch(e){alert('Could not upload '+file.name+': '+e.message)}
+  }
+  await loadUsage();save();
+}
+function linkBox(){
+  $('box')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<dialog id="box"><h2>Add link</h2><div class="row"><input id="ln" placeholder="Name, e.g. Lecture 1 video" style="width:100%"><input id="lu" type="url" placeholder="https://drive.google.com/..." style="width:100%"><button class="p" onclick="addLink()">Add link</button><button onclick="$('box').remove()">Cancel</button></div></dialog>`);
+  $('box').showModal();
+}
+function addLink(){
+  const name=$('ln').value.trim(), url=$('lu').value.trim();
+  if(!name||!/^https:\/\/\S+$/.test(url))return alert('Enter a name and a link starting with https://');
+  S.files.push({id:uid(),name,url,parent:cur});$('box').remove();save();
+}
+const linkTag=f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(f.name)}</a>`;
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function openFile(id){const b=await tx('files','readonly',s=>s.get(id));dl(b,fileName(id))}
+async function viewFile(id){
+  const name=fileName(id), ext=name.split('.').pop().toLowerCase();
+  closeView();
+  const v=document.createElement('div');v.id='viewer';
+  v.innerHTML='<div class="row"><b></b><button onclick="closeView()">Close</button></div><div id="body">Opening…</div>';
+  v.querySelector('b').textContent=name;document.body.append(v);
+  const box=v.querySelector('#body'), show=el=>box.replaceChildren(el), make=(tag,props)=>Object.assign(document.createElement(tag),props);
+  try{
+    if(['doc','docx','ppt','pptx','xls','xlsx'].includes(ext)){
+      if(!confirm('To preview Office files, Microsoft\'s online viewer has to read this file through a temporary link. Continue?'))return closeView();
+      const link=await fileUrl(id);
+      return show(make('iframe',{src:'https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(link)}));
+    }
+    const blob=await tx('files','readonly',s=>s.get(id));
+    const media=/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext)?'img':/^(mp4|webm|mov)$/.test(ext)?'video':/^(mp3|wav|m4a|ogg)$/.test(ext)?'audio':null;
+    if(media){
+      const types={svg:'image/svg+xml'}, url=URL.createObjectURL(types[ext]?new Blob([blob],{type:types[ext]}):blob);
+      v.dataset.url=url;return show(make(media,{src:url,controls:true,alt:name}));
+    }
+    if(ext==='pdf'){
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const pdf=await pdfjsLib.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise;
+      box.textContent='';
+      for(let i=1;i<=pdf.numPages&&v.isConnected;i++){
+        const page=await pdf.getPage(i), vp=page.getViewport({scale:1.6}), c=make('canvas',{width:vp.width,height:vp.height});
+        box.append(c);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      }
+      return;
+    }
+    if(/^(txt|md|csv|json|c|cpp|h|py|java|js|html|css|sql|ipynb|r)$/.test(ext))return show(make('pre',{textContent:await blob.text()}));
+    box.textContent='This file type can’t be previewed. Use Download instead.';
+  }catch(e){box.textContent='Could not open this file: '+e.message}
+}
+function closeView(){const v=$('viewer');if(v){if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);v.remove()}}
+addEventListener('click',e=>document.querySelectorAll('details[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
+addEventListener('keydown',e=>{if(e.key==='Escape')closeView()});
+async function delFile(id){if(!confirm('Delete this item?'))return;if(!S.files.find(f=>f.id===id).url)await tx('files','readwrite',s=>s.delete(id));S.files=S.files.filter(f=>f.id!==id);await loadUsage();save()}
+function addR(){const msg=$('msg').value.trim(),at=$('at').value;if(!msg||!at){alert('Add a message and a time.');return}S.rem.push({id:uid(),msg,at});save()}
+const R=id=>S.rem.find(r=>r.id===id);
+function wa(id){open('https://wa.me/'+S.phone+'?text='+encodeURIComponent('Reminder: '+R(id).msg),'_blank')}
+function ics(id){const r=R(id),t=new Date(r.at).toISOString().replace(/[-:]|\.\d{3}/g,''),m=r.msg.replace(/([\\,;])/g,'\\$1');dl(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MySemesters//EN','BEGIN:VEVENT','UID:'+r.id,'DTSTAMP:'+t,'DTSTART:'+t,'SUMMARY:'+m,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:'+m,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}),'reminder.ics')}
+function doneR(id){R(id).done=!R(id).done;save()}
+function delR(id){S.rem=S.rem.filter(r=>r.id!==id);save()}
+
+function loginScreen(){
+  $('app').innerHTML=`<section><h2>Log in or create an account</h2><div class="row"><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password, 6+ characters"><button class="p" onclick="auth('signInWithPassword')">Log in</button><button onclick="auth('signUp')">Create account</button></div></section>`;
+}
+async function auth(how){
+  const {data,error}=await sb.auth[how]({email:$('em').value.trim(),password:$('pw').value});
+  if(error)return alert(error.message);
+  if(!data.session)return alert('Check your email to confirm, then log in.');
+  user=data.user;load();
+}
+async function logout(){await sb.auth.signOut();location.reload()}
+async function load(){
+  try{
+    const row=must(await sb.from('app_state').select('data').eq('user_id',user.id).maybeSingle());
+    if(row)S=row.data;else await moveOldData();
+    await loadShares();
+    await loadUsage();
+    render();
+  }catch(e){$('app').innerHTML='<section>Could not load your data. Check your connection and setup, then reload.<br><small></small></section>';$('app').querySelector('small').textContent=e.message}
+}
+// First login: copy anything saved by the old version in this browser. The old copy is kept.
+async function moveOldData(){
+  const old=await new Promise(ok=>{const q=indexedDB.open('mysemesters',1);q.onupgradeneeded=()=>{q.result.createObjectStore('meta');q.result.createObjectStore('files')};q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)});
+  if(!old)return;
+  const read=(store,key)=>new Promise(ok=>{const r=old.transaction(store).objectStore(store).get(key);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()});
+  const data=await read('meta','s');
+  if(!data||!confirm('Copy the folders and files saved in this browser into this account?'))return;
+  $('app').innerHTML='<section>Uploading your files. Keep this window open.</section>';
+  for(const f of data.files){const blob=await read('files',f.id);if(blob)await cloud.files.put(blob,f.id)}
+  S=data;await cloud.meta.put(S);
+}
+let shared=null, invites=[];
+const myEmail=()=>user.email.toLowerCase();
+async function loadShares(){
+  const r=await sb.from('shares').select('*').eq('email',myEmail());
+  if(r.error){alert('Sharing is not set up yet. Run sharing.sql in Supabase. '+r.error.message);return}
+  invites=r.data;
+  if(shared){const x=invites.find(i=>i.id===shared.id);if(x)await openShared(x.id,shared.cur,true);else shared=null}
+}
+async function answer(id,status){
+  const r=await sb.from('shares').update({status}).eq('id',id);
+  if(r.error)return alert(r.error.message);
+  await loadShares();render();
+}
+async function openShared(id,folder,quiet){
+  const r=await sb.rpc('shared_tree',{share_id:id});
+  if(r.error||!r.data){shared=null;if(!quiet)alert('This folder is no longer available.');else return;return render()}
+  const root=invites.find(i=>i.id===id);
+  shared={id,...r.data,cur:r.data.folders.some(f=>f.id===folder)?folder:root.folder_id,root:root.folder_id};
+  if(!quiet)render();
+}
+function inShared(id){shared.cur=id;render()}
+function leaveShared(){shared=null;cur=null;render()}
+function decorate(){
+  if(tab!=='home')return;
+  const right=$('right'), title=(i,name)=>`<span class="who">${esc(i.owner_name)} · </span>${esc(name)}`;
+  if(shared){
+    const i=invites.find(x=>x.id===shared.id), trail=[];
+    for(let f=shared.folders.find(x=>x.id===shared.cur);f;f=f.id===shared.root?null:shared.folders.find(x=>x.id===f.parent))trail.unshift(f);
+    right.innerHTML=`<section><div class="row"><button onclick="leaveShared()">All semesters</button>${trail.map((f,n)=>`/ <button onclick="inShared('${f.id}')">${n?esc(f.name):title(i,f.name)}</button>`).join('')}</div>
+      <div class="grid">${shared.folders.filter(f=>f.parent===shared.cur).map(f=>`<div class="folder"><b tabindex="0" role="button" onclick="inShared('${f.id}')">${esc(f.name)}</b></div>`).join('')}</div>
+      ${shared.files.filter(f=>f.parent===shared.cur).map(f=>f.url?`<div class="item file">${/^https:/.test(f.url)?linkTag(f):esc(f.name)}</div>`:`<div class="item file"><a tabindex="0" role="button" onclick="viewFile('${f.id}')">${esc(f.name)}</a><button onclick="openFile('${f.id}')">Download</button></div>`).join('')}</section>`;
+    return;
+  }
+  if(!cur){
+    const got=invites.filter(i=>i.status==='accepted');
+    if(got.length)right.querySelector('p small')?.parentElement.remove();
+    right.querySelector('.grid').insertAdjacentHTML('beforeend',got.map(i=>`<div class="folder"><b tabindex="0" role="button" onclick="openShared('${i.id}')">${title(i,i.folder_name)}</b></div>`).join(''));
+  }
+  right.insertAdjacentHTML('afterbegin',invites.filter(i=>i.status==='pending').map(i=>`<section><p>Accept invitation from <b>${esc(i.owner_name)}</b> <span class="who">(${esc(i.owner_email)})</span> for <b>${esc(i.folder_name)}</b>?</p><div class="row"><button class="p" onclick="answer('${i.id}','accepted')">Accept</button><button onclick="answer('${i.id}','rejected')">Reject</button></div></section>`).join(''));
+}
+async function shareBox(folder){
+  const f=S.folders.find(x=>x.id===folder);
+  const list=await sb.from('shares').select('*').eq('owner_id',user.id).eq('folder_id',folder);
+  if(list.error)return alert(list.error.message);
+  $('box')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<dialog id="box"><h2>Add a fellow to ${esc(f.name)}</h2><p><small>They can view and download everything inside, including files you add later.</small></p>
+    <div class="row"><input id="mail" type="email" placeholder="friend@gmail.com" style="flex:1"><button class="p" onclick="invite('${folder}')">Send invitation</button></div>
+    ${list.data.map(x=>`<div class="item"><span>${esc(x.email)} <span class="who">${x.status}</span></span><button onclick="unshare('${x.id}','${folder}')">Remove</button></div>`).join('')}
+    <p><button onclick="$('box').remove()">Close</button></p></dialog>`);
+  $('box').showModal();
+}
+async function invite(folder){
+  const email=$('mail').value.trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(email)||email===myEmail())return alert('Enter your friend’s email address.');
+  const r=await sb.from('shares').insert({email,folder_id:folder,folder_name:S.folders.find(x=>x.id===folder).name,owner_name:S.name});
+  if(r.error)return alert(r.error.code==='23505'?'Already invited. Remove them first to invite again.':r.error.message);
+  if(confirm('Invitation saved. They will see it when they log in. Also write them an email?'))
+    open('https://mail.google.com/mail/?view=cm&to='+encodeURIComponent(email)+'&su='+encodeURIComponent('Folder invitation')+'&body='+encodeURIComponent('I shared a folder with you. Log in with this email: '+location.href),'_blank');
+  shareBox(folder);
+}
+async function unshare(id,folder){const r=await sb.from('shares').delete().eq('id',id);if(r.error)return alert(r.error.message);shareBox(folder)}
+addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!busy&&document.activeElement.tagName!=='INPUT')load()});
+setInterval(()=>{if(user&&!busy&&S.name&&document.activeElement.tagName!=='INPUT')render()},60000);
+if(!window.supabase||SUPABASE_URL.startsWith('PASTE'))$('app').innerHTML='<section>Add your Supabase URL and key in index.html, then reload.</section>';
+else{sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);sb.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;load()}else loginScreen()})}
+</script>
+</body>
+</html>
