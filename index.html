@@ -389,6 +389,18 @@ main>section,main>section .row{text-align:center;justify-content:center}
 .textLayer span,.textLayer br{color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0}
 .textLayer ::selection{background:#3b82f655}
 .mark{position:absolute;background:#ffe60066;mix-blend-mode:multiply;pointer-events:none}
+body:has(#viewer){overflow:hidden}
+#viewer>.row{position:absolute;top:0;left:0;right:0;z-index:4;height:48px;padding:0 12px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+#viewer>.row b{max-width:28vw;font-size:.95rem}
+#viewer button,#viewer input{padding:3px 11px;font-size:.9rem;border-radius:9px}
+#body{padding-top:56px}
+#body:has(#pt){padding:0}
+#pt{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:5;height:48px;padding:0;gap:6px;white-space:nowrap}
+#pn{width:58px}
+#pw{height:100%;gap:0}
+#pg{border-radius:0;padding:56px 12px 12px}
+#th{padding-top:56px}
+@media(max-width:720px){#viewer>.row b{visibility:hidden;max-width:0}#pt{left:10px;transform:none}}
 </style>
 <script>
 const baseRender=render, baseSave=save, baseLogin=loginScreen;
@@ -500,7 +512,7 @@ async function showPdf(v,box,blob,fid){
     seen?.disconnect();seen=lazy(pg,()=>zoom);$('zl').textContent=Math.round(zoom*100)+'%';
     pages.forEach(d=>{d.replaceChildren();d.style.width=first.width*zoom+'px';d.style.minHeight=first.height*zoom+'px';seen.observe(d)});
   }
-  const jump=i=>{const d=pages[Math.max(1,Math.min(n,i))-1];if(d)pg.scrollTop=d.offsetTop-10};
+  const jump=i=>{const d=pages[Math.max(1,Math.min(n,i))-1];if(d)pg.scrollTop=d.offsetTop-56};
   const setZoom=z=>{const at=+$('pn').value;zoom=Math.max(.3,Math.min(3,z));draw();jump(at)};
   $('zo').onclick=()=>setZoom(zoom/1.2);$('zi').onclick=()=>setZoom(zoom*1.2);$('pn').onchange=e=>jump(+e.target.value);
   pg.onscroll=()=>{const i=pages.findIndex(d=>d.offsetTop+d.offsetHeight>pg.scrollTop+pg.clientHeight/3);if(i<0)return;$('pn').value=i+1;[...th.children].forEach((t,k)=>t.classList.toggle('on',k===i))};
