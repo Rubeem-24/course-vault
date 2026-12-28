@@ -4,7 +4,7 @@
 
 **Your whole degree, organised in one place.**
 
-Store coursework by semester and course, open it in the browser and share folders with classmates.
+Store coursework by semester and course, open it in the browser and share folders with classmates
 
 [![Live Demo](https://img.shields.io/badge/Live-Demo-5b5cf0?style=for-the-badge)](https://coursevault-sigma.vercel.app/)
 
