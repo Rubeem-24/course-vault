@@ -519,5 +519,96 @@ async function showPdf(v,box,blob,fid){
   draw();
 }
 </script>
+<style>
+#toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;max-width:min(340px,90vw)}
+#toasts>div{background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;box-shadow:var(--sh);animation:rise .3s}
+#toasts progress{width:100%;accent-color:var(--a)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+#right.drag>section:last-child{outline:3px dashed var(--a);outline-offset:-8px}
+</style>
+<script>
+function toast(html,ms){
+  let box=$('toasts');if(!box){box=document.createElement('div');box.id='toasts';document.body.append(box)}
+  const t=document.createElement('div');t.innerHTML=html;box.append(t);if(ms)setTimeout(()=>t.remove(),ms);return t;
+}
+window.alert=m=>toast(esc(m),5000);
+cloud.files.put=async(file,id)=>{
+  const {url}=await api({action:'upload',id,size:file.size});
+  const t=toast(`${esc(file.name||'File')}<br><progress max="1" value="0"></progress>`);
+  try{await new Promise((ok,no)=>{
+    const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',file.type||'application/octet-stream');
+    x.upload.onprogress=e=>t.querySelector('progress').value=e.loaded/e.total;
+    x.onload=()=>x.status<300?ok():no(new Error('upload failed ('+x.status+')'));x.onerror=()=>no(new Error('network error'));x.send(file);
+  })}catch(e){await api({action:'remove',id});throw e}finally{t.remove()}
+};
+const canDrop=e=>user&&tab==='home'&&!shared&&!$('viewer')&&$('right')&&e.dataTransfer.types.includes('Files');
+addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault();if(canDrop(e))$('right').classList.add('drag')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('right')?.classList.remove('drag')});
+addEventListener('drop',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();$('right')?.classList.remove('drag');if(canDrop(e))up(e.dataTransfer.files)});
+
+// Trash: items are kept for 30 days
+function bin(name,folders,files){
+  const ids=new Set(files.map(f=>f.id)), fids=new Set(folders.map(f=>f.id));
+  S.trash=[...(S.trash||[]),{k:uid(),at:Date.now(),name,folders,files}];
+  S.files=S.files.filter(f=>!ids.has(f.id));S.folders=S.folders.filter(f=>!fids.has(f.id));
+  save();toast(esc(name)+' moved to Trash',3000);
+}
+delFile=id=>{const f=S.files.find(x=>x.id===id);bin(f.name,[],[f])};
+delF=id=>{
+  const ids=[id];for(let i=0;i<ids.length;i++)S.folders.filter(f=>f.parent===ids[i]).forEach(f=>ids.push(f.id));
+  if(confirm('Move this folder and everything inside it to Trash?'))bin(S.folders.find(f=>f.id===id).name,S.folders.filter(f=>ids.includes(f.id)),S.files.filter(f=>ids.includes(f.parent)));
+};
+function restore(k){
+  const t=S.trash.find(x=>x.k===k);
+  S.folders.push(...t.folders);S.files.push(...t.files);
+  [...t.folders,...t.files].forEach(x=>{if(x.parent&&!S.folders.some(f=>f.id===x.parent))x.parent=null});
+  S.trash=S.trash.filter(x=>x!==t);save();
+}
+async function purge(k){
+  const t=S.trash.find(x=>x.k===k);
+  try{
+    for(const f of t.files)if(!f.url)await tx('files','readwrite',s=>s.delete(f.id));
+    if(t.folders.length)await sb.from('shares').delete().eq('owner_id',user.id).in('folder_id',t.folders.map(f=>f.id));
+    S.trash=S.trash.filter(x=>x.k!==k);await loadUsage();await save();
+  }catch(e){alert('Could not delete: '+e.message)}
+}
+const viewBase=viewFile;
+viewFile=id=>{if(S.files.some(f=>f.id===id)){S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,5);save()}return viewBase(id)};
+function pin(id){const p=S.pins||[];S.pins=p.includes(id)?p.filter(x=>x!==id):[...p,id];save()}
+
+let purged=false;
+const renderStage=render;
+render=function(){
+  renderStage();
+  const right=$('right');if(!right)return;
+  if(!purged){purged=true;setTimeout(async()=>{for(const t of (S.trash||[]).filter(t=>Date.now()-t.at>30*864e5))await purge(t.k)})}
+  const todo=S.rem.filter(r=>!r.done).sort((a,b)=>a.at.localeCompare(b.at));
+  document.querySelectorAll('aside .item').forEach((row,i)=>{
+    if(!todo[i])return;
+    const days=Math.round((new Date(todo[i].at).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);
+    row.insertAdjacentHTML('beforeend',`<b style="color:var(--a)">${days<0?'Overdue':days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}</b>`);
+  });
+  if(tab==='home'&&!shared){
+    right.querySelectorAll('.file .drop').forEach(menu=>{
+      const id=menu.innerHTML.match(/delFile\('(\w+)'\)/)?.[1];if(!id)return;
+      const b=document.createElement('button');b.textContent=(S.pins||[]).includes(id)?'Unpin':'Pin';b.onclick=()=>pin(id);menu.prepend(b);
+    });
+    if(!cur){
+      const chips=(label,ids)=>{
+        const files=(ids||[]).map(id=>S.files.find(f=>f.id===id)).filter(Boolean);if(!files.length)return;
+        const row=document.createElement('div');row.className='chips';row.innerHTML=`<b>${label}</b>`;
+        files.forEach(f=>{const b=document.createElement('button');b.textContent=f.name;b.onclick=()=>f.url?/^https:/.test(f.url)&&window.open(f.url,'_blank','noopener'):viewFile(f.id);row.append(b)});
+        right.querySelector('.grid')?.before(row);
+      };
+      chips('Pinned',S.pins);chips('Recent',S.recent);
+    }
+  }
+  if(tab==='set'){
+    const box=document.createElement('div');
+    box.innerHTML=`<h2 style="margin-top:20px">Trash</h2><small>Kept for 30 days. Items here still use storage.</small>${(S.trash||[]).map(t=>`<div class="item"><span>${esc(t.name)}</span><span class="row"><button onclick="restore('${t.k}')">Restore</button><button onclick="confirm('Delete forever?')&&purge('${t.k}')">Delete forever</button></span></div>`).join('')||'<p>Trash is empty.</p>'}`;
+    right.querySelector('section').append(box);
+  }
+};
+</script>
 </body>
 </html>
