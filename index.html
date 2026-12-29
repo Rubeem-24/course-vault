@@ -125,6 +125,8 @@ aside .item>*{display:block}
 <header><div><h1 id="hi">Course Vault</h1><span id="sub">Your coursework in one place.</span></div></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
 <script>
 // Paste your two values from Supabase here
@@ -238,8 +240,14 @@ async function viewFile(id){
   v.querySelector('b').textContent=name;document.body.append(v);
   const box=v.querySelector('#body'), show=el=>box.replaceChildren(el), make=(tag,props)=>Object.assign(document.createElement(tag),props);
   try{
-    if(['doc','docx','ppt','pptx','xls','xlsx'].includes(ext)){
-      if(!confirm('To preview Office files, Microsoft\'s online viewer has to read this file through a temporary link. Continue?'))return closeView();
+    if(ext==='docx'){
+      const blob=await tx('files','readonly',s=>s.get(id)), page=make('div',{});
+      show(page);
+      await docx.renderAsync(blob,page,null,{renderAltChunks:false});
+      page.querySelectorAll('a[href]').forEach(a=>{if(!/^(https?:|mailto:|#)/i.test(a.getAttribute('href')))a.removeAttribute('href');else{a.target='_blank';a.rel='noopener noreferrer'}});
+      return;
+    }
+    if(['doc','ppt','pptx','xls','xlsx'].includes(ext)){
       const link=await fileUrl(id);
       return show(make('iframe',{src:'https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(link)}));
     }
@@ -525,6 +533,7 @@ async function showPdf(v,box,blob,fid){
 #toasts progress{width:100%;accent-color:var(--a)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
 #right.drag>section:last-child{outline:3px dashed var(--a);outline-offset:-8px}
+#body .docx-wrapper{background:none;padding:8px 0;text-align:left}#body .docx-wrapper>section.docx{color:#000;max-width:100%}
 </style>
 <script>
 function toast(html,ms){
