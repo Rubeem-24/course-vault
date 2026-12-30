@@ -333,7 +333,7 @@ function decorate(){
     for(let f=shared.folders.find(x=>x.id===shared.cur);f;f=f.id===shared.root?null:shared.folders.find(x=>x.id===f.parent))trail.unshift(f);
     right.innerHTML=`<section><div class="row"><button onclick="leaveShared()">All semesters</button>${trail.map((f,n)=>`/ <button onclick="inShared('${f.id}')">${n?esc(f.name):title(i,f.name)}</button>`).join('')}</div>
       <div class="grid">${shared.folders.filter(f=>f.parent===shared.cur).map(f=>`<div class="folder"><b tabindex="0" role="button" onclick="inShared('${f.id}')">${esc(f.name)}</b></div>`).join('')}</div>
-      ${shared.files.filter(f=>f.parent===shared.cur).map(f=>f.url?`<div class="item file">${/^https:/.test(f.url)?linkTag(f):esc(f.name)}</div>`:`<div class="item file"><a tabindex="0" role="button" onclick="viewFile('${f.id}')">${esc(f.name)}</a><button onclick="openFile('${f.id}')">Download</button></div>`).join('')}</section>`;
+      ${shared.files.filter(f=>f.parent===shared.cur).map(f=>f.url?`<div class="item file">${/^https:/.test(f.url)?linkTag(f):esc(f.name)}<details><summary aria-label="File options">⋮</summary><div class="drop"></div></details></div>`:`<div class="item file"><a tabindex="0" role="button" onclick="viewFile('${f.id}')">${esc(f.name)}</a><details><summary aria-label="File options">⋮</summary><div class="drop"><button onclick="openFile('${f.id}')">Download</button></div></details></div>`).join('')}</section>`;
     return;
   }
   if(!cur){
@@ -654,8 +654,8 @@ render=function(){
   const owner=shared?shared.owner:user.id, top=[];
   rows.forEach((row,n)=>{
     const f=files[n];if(!f)return;
-    if(shared){const b=document.createElement('button');b.textContent=isPinned(owner,f.id)?'Unpin':'Pin';b.onclick=()=>togglePin(owner,f.id);row.append(b)}
-    if(isPinned(owner,f.id)){row.firstElementChild.insertAdjacentText('beforebegin','📌');top.push(row)}
+    if(shared){const b=document.createElement('button');b.textContent=isPinned(owner,f.id)?'Unpin':'Pin';b.onclick=()=>togglePin(owner,f.id);row.querySelector('.drop').append(b)}
+    if(isPinned(owner,f.id)){row.firstElementChild.prepend('📌 ');top.push(row)}
   });
   if(top.length)rows[0].before(...top);
 };
