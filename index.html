@@ -122,7 +122,7 @@ aside .item>*{display:block}
 </style>
 </head>
 <body>
-<div id="intro" aria-hidden="true" onclick="this.remove()"><div class="f"><i class="back"></i><i class="paper"></i><i class="paper"></i><i class="paper"></i><i class="front"></i></div><strong>Course Vault</strong></div>
+<div id="intro" aria-hidden="true" onclick="this.remove()"><div class="f"><i class="back"></i><i class="paper"></i><i class="paper"></i><i class="paper"></i><i class="front"></i></div><div id="page"><u></u><s></s><em></em><em></em><em></em></div><strong>Course Vault</strong></div>
 <header><div><h1 id="hi">Course Vault</h1><span id="sub">Your coursework in one place.</span></div></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -535,6 +535,21 @@ async function showPdf(v,box,blob,fid){
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
 #right.drag>section:last-child{outline:3px dashed var(--a);outline-offset:-8px}
 #body .docx-wrapper{background:none;padding:8px 0;text-align:left}#body .docx-wrapper>section.docx{color:#000;max-width:100%}
+#intro{overflow:hidden;animation:introGone .45s 2.95s ease forwards}
+#intro .f{z-index:2}
+#intro .front{z-index:3}
+#intro .paper:nth-child(2){animation:pageOut 2.2s 1.1s both}
+#intro strong{animation:rise .5s .8s both}
+@keyframes pageOut{
+  0%{transform:translateY(0) scale(1);z-index:2;animation-timing-function:ease-out}
+  40%{transform:translateY(-112px) scale(1.2);z-index:2}
+  41%{z-index:5}
+  55%{transform:translateY(-112px) scale(1.35);z-index:5;animation-timing-function:cubic-bezier(.6,0,.4,1)}
+  100%{transform:translateY(36px) scale(34);z-index:5;background:var(--bg)}
+}
+@keyframes introGone{to{opacity:0;visibility:hidden}}
+#app:empty::before{content:"";width:46px;height:46px;margin:90px auto;border-radius:50%;border:5px solid var(--line);border-top-color:var(--a);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 <script>
 function toast(html,ms){
