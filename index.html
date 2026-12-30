@@ -609,7 +609,7 @@ render=function(){
         files.forEach(f=>{const b=document.createElement('button');b.textContent=f.name;b.onclick=()=>f.url?/^https:/.test(f.url)&&window.open(f.url,'_blank','noopener'):viewFile(f.id);row.append(b)});
         right.querySelector('.grid')?.before(row);
       };
-      chips('Pinned',S.pins);chips('Recent',S.recent);
+      chips('Recent',S.recent);
     }
   }
   if(tab==='set'){
@@ -617,6 +617,47 @@ render=function(){
     box.innerHTML=`<h2 style="margin-top:20px">Trash</h2><small>Kept for 30 days. Items here still use storage.</small>${(S.trash||[]).map(t=>`<div class="item"><span>${esc(t.name)}</span><span class="row"><button onclick="restore('${t.k}')">Restore</button><button onclick="confirm('Delete forever?')&&purge('${t.k}')">Delete forever</button></span></div>`).join('')||'<p>Trash is empty.</p>'}`;
     right.querySelector('section').append(box);
   }
+};
+</script>
+<script>
+let pins=[], trees={};
+const isPinned=(o,id)=>pins.some(p=>p.owner===o&&p.file_id===id);
+const mirror=()=>S.pins=pins.filter(p=>p.owner===user.id).map(p=>p.file_id);
+async function loadPins(){
+  if(!S.pinsMoved){
+    const old=(S.pins||[]).map(id=>({owner:user.id,file_id:id}));
+    if(old.length){const r=await sb.from('shared_pins').upsert(old,{ignoreDuplicates:true});if(r.error)return alert('Run pins.sql in Supabase: '+r.error.message)}
+    S.pinsMoved=true;
+  }
+  const r=await sb.from('shared_pins').select('*');
+  if(r.error)return alert('Run pins.sql in Supabase: '+r.error.message);
+  pins=r.data;mirror();
+  trees={};
+  for(const i of invites.filter(i=>i.status==='accepted')){const t=await sb.rpc('shared_tree',{share_id:i.id});if(t.data)trees[i.id]=t.data}
+}
+const sharesBase=loadShares;
+loadShares=async()=>{await sharesBase();await loadPins()};
+async function togglePin(owner,id){
+  const t=sb.from('shared_pins');
+  const r=isPinned(owner,id)?await t.delete().eq('owner',owner).eq('file_id',id):await t.insert({owner,file_id:id});
+  if(r.error&&r.error.code!=='23505')return alert(r.error.message);
+  await loadPins();render();
+}
+pin=id=>togglePin(user.id,id);
+function chip(row,name,open){const b=document.createElement('button');b.textContent='📌 '+name;b.onclick=open;row.append(b)}
+const openLink=f=>/^https:/.test(f.url)&&window.open(f.url,'_blank','noopener');
+const renderPins=render;
+render=function(){
+  renderPins();
+  const right=$('right');if(!right||tab!=='home')return;
+  const rows=[...right.querySelectorAll('section .file')], files=(shared||S).files.filter(f=>f.parent===(shared?shared.cur:cur));
+  const owner=shared?shared.owner:user.id, top=[];
+  rows.forEach((row,n)=>{
+    const f=files[n];if(!f)return;
+    if(shared){const b=document.createElement('button');b.textContent=isPinned(owner,f.id)?'Unpin':'Pin';b.onclick=()=>togglePin(owner,f.id);row.append(b)}
+    if(isPinned(owner,f.id)){row.firstElementChild.insertAdjacentText('beforebegin','📌');top.push(row)}
+  });
+  if(top.length)rows[0].before(...top);
 };
 </script>
 </body>
