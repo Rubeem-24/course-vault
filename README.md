@@ -78,8 +78,6 @@ flowchart LR
 
 ## 🗺️ Ideas for later
 - [ ] Automatic reminders
-- [ ] Password reset
-- [ ] Search across folders
 - [ ] Editing rights for shared folders
 
 ## 👤 Author
