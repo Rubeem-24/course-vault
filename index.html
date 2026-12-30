@@ -137,12 +137,48 @@ let tab='home', last='', db, S={name:'',phone:'',color:'#3d5afe',folders:[],file
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+// Safe saving: merge with the stored copy so another device's changes are kept
+let base=null, queue=Promise.resolve();
+const copy=v=>JSON.parse(JSON.stringify(v));
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+function mergeList(b=[],l=[],r=[]){
+  const key=x=>x.id||x.k, map=a=>new Map(a.map(x=>[key(x),x])), B=map(b), L=map(l), R=map(r);
+  return [...new Set([...R.keys(),...L.keys()])].flatMap(id=>{
+    const o=B.get(id), m=L.get(id), t=R.get(id);
+    if(o&&(!m||!t))return [];            // deleted on one device
+    if(!m||!t)return [m||t];             // added on one device
+    return [canon(m)!==canon(o)?m:t];    // keep whichever changed
+  });
+}
+function merge(b,l,r){
+  const out={};
+  for(const k of new Set([...Object.keys(r),...Object.keys(l)])){
+    const v=['folders','files','rem','trash'].includes(k)?mergeList(b[k],l[k],r[k]):canon(l[k])!==canon(b[k])?l[k]:r[k];
+    if(v!==undefined)out[k]=v;
+  }
+  const ids=new Set((out.folders||[]).map(f=>f.id));
+  for(const x of [...(out.folders||[]),...(out.files||[])])if(x.parent&&!ids.has(x.parent))x.parent=null;
+  return out;
+}
+async function sync(){
+  for(let n=0;n<5;n++){
+    const row=must(await sb.from('app_state').select('data,version').eq('user_id',user.id).maybeSingle());
+    const mine=copy(S), merged=row?merge(base||{},mine,row.data):copy(mine);
+    const res=row
+      ?await sb.from('app_state').update({data:merged,version:row.version+1}).eq('user_id',user.id).eq('version',row.version).select('version')
+      :await sb.from('app_state').insert({user_id:user.id,data:merged});
+    if(res.error&&res.error.code!=='23505')throw res.error;
+    if(!res.error&&(!row||res.data.length)){S=merge(mine,S,merged);base=copy(merged);return}
+  }
+  throw new Error('Another device is saving. Please try again');
+}
+const safePut=()=>{const job=queue.then(sync);queue=job.catch(()=>{});return job};
 let sb, user, busy=0;
 const must=r=>{if(r.error)throw r.error;return r.data};
 const path=id=>(shared&&shared.files.some(f=>f.id===id)?shared.owner:user.id)+'/'+id;
 const fileName=id=>[...S.files,...(shared?shared.files:[])].find(f=>f.id===id).name;
 const cloud={
-  meta:{put:async v=>must(await sb.from('app_state').upsert({user_id:user.id,data:v}))},
+  meta:{put:()=>safePut()},
   files:{
     put:async(file,id)=>{
       const {url}=await api({action:'upload',id,size:file.size});
@@ -287,7 +323,7 @@ async function logout(){await sb.auth.signOut();location.reload()}
 async function load(){
   try{
     const row=must(await sb.from('app_state').select('data').eq('user_id',user.id).maybeSingle());
-    if(row)S=row.data;else await moveOldData();
+    if(row){S=row.data;base=JSON.parse(JSON.stringify(row.data))}else await moveOldData();
     await loadShares();
     await loadUsage();
     render();
