@@ -277,7 +277,7 @@ function loginScreen(){
   $('app').innerHTML=`<section><h2>Log in or create an account</h2><div class="row"><input id="em" type="email" placeholder="Email" autocomplete="email"><input id="pw" type="password" placeholder="Password, 6+ characters"><button class="p" onclick="auth('signInWithPassword')">Log in</button><button onclick="auth('signUp')">Create account</button></div></section>`;
 }
 async function auth(how){
-  const {data,error}=await sb.auth[how]({email:$('em').value.trim(),password:$('pw').value});
+  const {data,error}=await sb.auth[how]({email:$('em').value.trim(),password:$('pw').value,options:{emailRedirectTo:new URL('confirmed.html',location.href.split('#')[0]).href}});
   if(error)return alert(error.message);
   if(!data.session)return alert('Check your email to confirm, then log in.');
   user=data.user;load();
