@@ -200,6 +200,16 @@ dialog{width:94vw}#toasts{left:12px;right:12px;bottom:74px;max-width:none}
 }
 #ask{margin:auto;text-align:center;width:min(400px,90vw);padding:26px;box-shadow:var(--sh);animation:rise .25s}
 #ask p{margin:0 0 18px;font-size:1.1rem;overflow-wrap:anywhere}#ask input{width:100%;margin-bottom:18px}#ask .row{justify-content:center}
+:root[data-mode=dark]{--bg:color-mix(in srgb,var(--a) 7%,#0e1018);--card:#1b1f2ed9;--ink:#eef0fa;--line:#ffffff1c;--sh:0 14px 36px #0006;color-scheme:dark}
+:root[data-mode=light]{--bg:color-mix(in srgb,var(--a) 5%,#f8f9fc);--card:#ffffffd9;--ink:#141a2e;--line:color-mix(in srgb,var(--a) 16%,#e4e6ee);--sh:0 14px 36px color-mix(in srgb,var(--a) 14%,transparent);color-scheme:light}
+.folder .ico{display:block;font-size:1.8rem}
+body.list #right .grid{grid-template-columns:1fr;gap:16px}
+body.list #right .folder>b{min-height:34px;flex-direction:row;justify-content:flex-start;gap:10px;padding-right:30px}
+body.list #right .folder{padding:12px 16px}body.list .ico{font-size:1.3rem}
+body.compact #right .grid{gap:14px}body.compact #right .folder{padding:14px 10px 10px}body.compact #right .folder>b{min-height:52px;font-size:1rem}body.compact .item{padding:6px 0}
+.av{width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px}
+@media(min-width:721px){body.sideR .layout{grid-template-columns:minmax(0,80%) 20%}body.sideR aside{order:2}body.sideR .tog{left:80%}body.sideR.shut .layout{grid-template-columns:minmax(0,100%) 0}body.sideR.shut .tog{left:calc(100% - 24px)}}
+#intro.simple .f{display:none}#intro.simple{animation:introGone .4s 1.2s forwards}
 </style>
 </head>
 <body>
@@ -873,6 +883,71 @@ function askBox(message,{value,type='text',cancel=true}={}){
 }
 const yes=message=>askBox(message);
 window.alert=message=>{askBox(message,{cancel:false})};
+
+/* ==================== CUSTOMISE ==================== */
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+if(pref('cvIntro')==='none')$('intro')?.remove();else if(pref('cvIntro')==='simple')$('intro')?.classList.add('simple');
+const WALLS={none:'',aurora:'linear-gradient(135deg,#5eead455,#818cf855,#f0abfc55)',sunset:'linear-gradient(160deg,#fdba7466,#fb718555,#a78bfa55)',ocean:'linear-gradient(180deg,#67e8f955,#3b82f655,#1e3a8a55)'};
+const ICONS=['','📘','📊','💻','🧮','🌍','🧪','⚖️','🎨','📝'];
+function siblings(f){return S.folders.filter(x=>x.parent===f.parent)}
+function place(id,to){
+  const f=S.folders.find(x=>x.id===id), list=siblings(f).filter(x=>x!==f);
+  list.splice(Math.max(0,Math.min(list.length,to)),0,f);list.forEach((x,n)=>x.order=n);save();
+}
+function customise(id){
+  const f=S.folders.find(x=>x.id===id);$('box')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<dialog id="box"><h2>Customise folder</h2><div class="row">Colour <input type="color" id="fc" value="${esc(f.color||S.color)}"> Icon <select id="fi">${ICONS.map(i=>`<option value="${i}" ${i===(f.icon||'')?'selected':''}>${i||'None'}</option>`).join('')}</select></div>
+  <div class="row" style="margin-top:14px"><button id="up1">Move earlier</button><button id="dn1">Move later</button></div><div class="row" style="margin-top:14px"><button class="p" id="fs">Save</button><button id="fx">Cancel</button></div></dialog>`);
+  const box=$('box');box.showModal();
+  const move=step=>{box.remove();place(id,siblings(f).indexOf(f)+step)};
+  $('up1').onclick=()=>move(-1);$('dn1').onclick=()=>move(1);$('fx').onclick=()=>box.remove();
+  $('fs').onclick=()=>{f.color=$('fc').value;f.icon=$('fi').value;box.remove();save()};
+}
+function shrink(file,max,done){
+  const img=new Image();img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);done(c.toDataURL('image/jpeg',.8))};
+  img.onerror=()=>alert('Could not read that picture.');img.src=URL.createObjectURL(file);
+}
+function dress(card,f){
+  if(/^#[0-9a-f]{6}$/i.test(f.color))card.style.setProperty('--a',f.color);
+  if(f.icon){const i=document.createElement('span');i.className='ico';i.textContent=f.icon;card.querySelector('b').prepend(i)}
+}
+const customBase=render;
+render=function(){
+  S.folders.sort((a,b)=>(a.order??1e9)-(b.order??1e9));
+  customBase();
+  document.documentElement.dataset.mode=S.mode||'auto';
+  for(const [c,on] of [['list',S.view==='list'],['compact',S.density==='compact'],['sideR',S.side==='right']])document.body.classList.toggle(c,on);
+  const photo=pref('cvPhoto');
+  document.body.style.background=S.wall==='photo'&&photo?`center/cover fixed url("${photo}") var(--bg)`:WALLS[S.wall]?WALLS[S.wall]+' fixed var(--bg)':'';
+  $('sub').textContent=S.motto||'Your coursework in one place.';
+  const me=document.querySelector('.foot>button span');
+  if(me&&/^data:image\/jpeg;base64,/.test(S.avatar)){const img=document.createElement('img');img.className='av';img.alt='';img.src=S.avatar;me.prepend(img)}
+  const right=$('right');if(!right)return;
+  if(tab==='home'){
+    const own=!shared, folders=(shared||S).folders.filter(f=>f.parent===(shared?shared.cur:cur));
+    right.querySelectorAll('section .grid .folder').forEach((card,n)=>{
+      const f=folders[n];if(!f)return;dress(card,f);
+      if(!own)return;
+      const b=document.createElement('button');b.textContent='Customise';b.onclick=()=>customise(f.id);card.querySelector('.drop').prepend(b);
+      card.draggable=true;
+      card.ondragstart=e=>e.dataTransfer.setData('text/folder',f.id);
+      card.ondragover=e=>{if(e.dataTransfer.types.includes('text/folder'))e.preventDefault()};
+      card.ondrop=e=>{const id=e.dataTransfer.getData('text/folder');if(id&&id!==f.id){e.preventDefault();place(id,folders.indexOf(f))}};
+    });
+  }
+  if(tab==='set'){
+    const pick=(label,key,options)=>`<label>${label} <select data-k="${key}" style="font:inherit;padding:8px;border-radius:12px">${options.map(([v,t])=>`<option value="${v}" ${(key==='intro'?pref('cvIntro')||'folder':S[key]||options[0][0])===v?'selected':''}>${t}</option>`).join('')}</select></label>`;
+    const box=document.createElement('div');
+    box.innerHTML=`<h2 style="margin-top:20px">Appearance</h2><div class="row">${pick('Mode','mode',[['auto','Automatic'],['light','Light'],['dark','Dark']])}${pick('Wallpaper','wall',[['none','Plain'],['aurora','Aurora'],['sunset','Sunset'],['ocean','Ocean'],['photo','My photo']])}${pick('Folders','view',[['grid','Grid'],['list','List']])}${pick('Spacing','density',[['roomy','Roomy'],['compact','Compact']])}${pick('Sidebar','side',[['left','Left'],['right','Right']])}${pick('Opening animation','intro',[['folder','Folder'],['simple','Name only'],['none','None']])}</div>
+    <p><label>Wallpaper photo <input type="file" accept="image/*" id="wp"></label></p><p><label>Profile picture <input type="file" accept="image/*" id="pp"></label></p>
+    <div class="row"><input id="mt" maxlength="80" placeholder="Your motto" value="${esc(S.motto||'')}" style="flex:1"><button class="p" id="ms">Save motto</button></div>`;
+    right.querySelector('section').append(box);
+    box.querySelectorAll('select').forEach(s=>s.onchange=()=>{if(s.dataset.k==='intro')return pref('cvIntro',s.value);S[s.dataset.k]=s.value;save()});
+    $('wp').onchange=e=>e.target.files[0]&&shrink(e.target.files[0],1600,url=>{pref('cvPhoto',url);if(pref('cvPhoto')!==url)return alert('That picture is too large to save on this device.');S.wall='photo';save()});
+    $('pp').onchange=e=>e.target.files[0]&&shrink(e.target.files[0],96,url=>{S.avatar=url;save()});
+    $('ms').onclick=()=>{S.motto=$('mt').value.trim();save()};
+  }
+};
 </script>
 </body>
 </html>
