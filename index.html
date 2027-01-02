@@ -198,6 +198,8 @@ dialog{width:94vw}#toasts{left:12px;right:12px;bottom:74px;max-width:none}
 #viewer>.row{padding:0 8px}#pt{gap:4px;left:6px}#pt button{min-height:36px;padding:2px 9px}#pn{width:46px}#pt{font-size:.85rem}
 #viewer button{min-height:36px}
 }
+#ask{margin:auto;text-align:center;width:min(400px,90vw);padding:26px;box-shadow:var(--sh);animation:rise .25s}
+#ask p{margin:0 0 18px;font-size:1.1rem;overflow-wrap:anywhere}#ask input{width:100%;margin-bottom:18px}#ask .row{justify-content:center}
 </style>
 </head>
 <body>
@@ -321,8 +323,8 @@ function render(){
 function setup(){const n=$('n').value.trim(),p=$('ph').value.replace(/\D/g,'');if(!n||p.length<10){alert('Enter your name and your number with country code.');return}S.name=n;S.phone=p;navigator.storage&&navigator.storage.persist&&navigator.storage.persist();save()}
 function go(id){cur=id;render()}
 function addF(){const n=$('fn').value.trim();if(n){S.folders.push({id:uid(),name:n,parent:cur});save()}}
-function ren(id){const f=S.folders.find(x=>x.id===id),n=prompt('New name',f.name);if(n&&n.trim()){f.name=n.trim();save()}}
-async function delF(id){if(!confirm('Delete this folder and everything inside it?'))return;const ids=[id];for(let i=0;i<ids.length;i++)S.folders.filter(f=>f.parent===ids[i]).forEach(f=>ids.push(f.id));for(const f of S.files.filter(f=>ids.includes(f.parent)))await tx('files','readwrite',s=>s.delete(f.id));S.files=S.files.filter(f=>!ids.includes(f.parent));S.folders=S.folders.filter(f=>!ids.includes(f.id));await loadUsage();await sb.from('shares').delete().eq('owner_id',user.id).in('folder_id',ids);save()}
+async function ren(id){const f=S.folders.find(x=>x.id===id),n=await askBox('New name',{value:f.name});if(n&&n.trim()){f.name=n.trim();save()}}
+async function delF(id){if(!await yes('Delete this folder and everything inside it?'))return;const ids=[id];for(let i=0;i<ids.length;i++)S.folders.filter(f=>f.parent===ids[i]).forEach(f=>ids.push(f.id));for(const f of S.files.filter(f=>ids.includes(f.parent)))await tx('files','readwrite',s=>s.delete(f.id));S.files=S.files.filter(f=>!ids.includes(f.parent));S.folders=S.folders.filter(f=>!ids.includes(f.id));await loadUsage();await sb.from('shares').delete().eq('owner_id',user.id).in('folder_id',ids);save()}
 const LIMIT=10e9; // 10 GB, the whole free B2 allowance
 let used=null;
 async function loadUsage(){const r=await sb.rpc('my_usage');used=r.error?null:Number(r.data)}
@@ -386,7 +388,7 @@ async function viewFile(id){
 function closeView(){const v=$('viewer');if(v){if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);v.remove()}}
 addEventListener('click',e=>document.querySelectorAll('details[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeView()});
-async function delFile(id){if(!confirm('Delete this item?'))return;if(!S.files.find(f=>f.id===id).url)await tx('files','readwrite',s=>s.delete(id));S.files=S.files.filter(f=>f.id!==id);await loadUsage();save()}
+async function delFile(id){if(!await yes('Delete this item?'))return;if(!S.files.find(f=>f.id===id).url)await tx('files','readwrite',s=>s.delete(id));S.files=S.files.filter(f=>f.id!==id);await loadUsage();save()}
 function addR(){const msg=$('msg').value.trim(),at=$('at').value;if(!msg||!at){alert('Add a message and a time.');return}S.rem.push({id:uid(),msg,at});save()}
 const R=id=>S.rem.find(r=>r.id===id);
 function wa(id){open('https://wa.me/'+S.phone+'?text='+encodeURIComponent('Reminder: '+R(id).msg),'_blank')}
@@ -419,7 +421,7 @@ async function moveOldData(){
   if(!old)return;
   const read=(store,key)=>new Promise(ok=>{const r=old.transaction(store).objectStore(store).get(key);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok()});
   const data=await read('meta','s');
-  if(!data||!confirm('Copy the folders and files saved in this browser into this account?'))return;
+  if(!data||!await yes('Copy the folders and files saved in this browser into this account?'))return;
   $('app').innerHTML='<section>Uploading your files. Keep this window open.</section>';
   for(const f of data.files){const blob=await read('files',f.id);if(blob)await cloud.files.put(blob,f.id)}
   S=data;await cloud.meta.put(S);
@@ -480,7 +482,7 @@ async function invite(folder){
   if(!/^\S+@\S+\.\S+$/.test(email)||email===myEmail())return alert('Enter your friend’s email address.');
   const r=await sb.from('shares').insert({email,folder_id:folder,folder_name:S.folders.find(x=>x.id===folder).name,owner_name:S.name});
   if(r.error)return alert(r.error.code==='23505'?'Already invited. Remove them first to invite again.':r.error.message);
-  if(confirm('Invitation saved. They will see it when they log in. Also write them an email?'))
+  if(await yes('Invitation saved. They will see it when they log in. Also write them an email?'))
     open('https://mail.google.com/mail/?view=cm&to='+encodeURIComponent(email)+'&su='+encodeURIComponent('Folder invitation')+'&body='+encodeURIComponent('I shared a folder with you. Log in with this email: '+location.href),'_blank');
   shareBox(folder);
 }
@@ -551,7 +553,7 @@ loginScreen=function(){
   b.onclick=()=>{const e=$('em').value.trim();e?reset(e):alert('Type your email first.')};$('app').querySelector('section').append(b);
 };
 if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{
-  const p=prompt('Enter a new password (6+ characters)');if(!p)return;
+  const p=await askBox('Enter a new password (6+ characters)',{value:'',type:'password'});if(!p)return;
   const r=await sb.auth.updateUser({password:p});alert(r.error?r.error.message:'Password updated.');
 })});
 async function showPdf(v,box,blob,fid){
@@ -587,11 +589,11 @@ async function showPdf(v,box,blob,fid){
     }
     sel.removeAllRanges();if(found.length)keep([...list(),...found]);
   };
-  pg.onclick=e=>{
+  pg.onclick=async e=>{
     const d=pages.find(d=>d.contains(e.target));if(!d||!getSelection().isCollapsed)return;
     const b=d.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
     const left=list().filter(h=>!(h.p===+d.dataset.n&&x>=h.r[0]&&x<=h.r[0]+h.r[2]&&y>=h.r[1]&&y<=h.r[1]+h.r[3]));
-    if(left.length<list().length&&confirm('Remove this highlight?'))keep(left);
+    if(left.length<list().length&&await yes('Remove this highlight?'))keep(left);
   };
   const lazy=(root,scale)=>{const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){o.unobserve(e.target);paint(e.target,scale())}}),{root,rootMargin:'300px'});return o};
   const thumbs=lazy(th,()=>90/first.width), pages=[];
@@ -640,9 +642,9 @@ function bin(name,folders,files){
   save();toast(esc(name)+' moved to Trash',3000);
 }
 delFile=id=>{const f=S.files.find(x=>x.id===id);bin(f.name,[],[f])};
-delF=id=>{
+delF=async id=>{
   const ids=[id];for(let i=0;i<ids.length;i++)S.folders.filter(f=>f.parent===ids[i]).forEach(f=>ids.push(f.id));
-  if(confirm('Move this folder and everything inside it to Trash?'))bin(S.folders.find(f=>f.id===id).name,S.folders.filter(f=>ids.includes(f.id)),S.files.filter(f=>ids.includes(f.parent)));
+  if(await yes('Move this folder and everything inside it to Trash?'))bin(S.folders.find(f=>f.id===id).name,S.folders.filter(f=>ids.includes(f.id)),S.files.filter(f=>ids.includes(f.parent)));
 };
 function restore(k){
   const t=S.trash.find(x=>x.k===k);
@@ -691,7 +693,7 @@ render=function(){
   }
   if(tab==='set'){
     const box=document.createElement('div');
-    box.innerHTML=`<h2 style="margin-top:20px">Trash</h2><small>Kept for 30 days. Items here still use storage.</small>${(S.trash||[]).map(t=>`<div class="item"><span>${esc(t.name)}</span><span class="row"><button onclick="restore('${t.k}')">Restore</button><button onclick="confirm('Delete forever?')&&purge('${t.k}')">Delete forever</button></span></div>`).join('')||'<p>Trash is empty.</p>'}`;
+    box.innerHTML=`<h2 style="margin-top:20px">Trash</h2><small>Kept for 30 days. Items here still use storage.</small>${(S.trash||[]).map(t=>`<div class="item"><span>${esc(t.name)}</span><span class="row"><button onclick="restore('${t.k}')">Restore</button><button onclick="yes('Delete forever?').then(v=>v&&purge('${t.k}'))">Delete forever</button></span></div>`).join('')||'<p>Trash is empty.</p>'}`;
     right.querySelector('section').append(box);
   }
 };
@@ -751,6 +753,126 @@ render=function(){
   label();tog.onclick=()=>{document.body.classList.toggle('drawer');label()};
   document.querySelector('aside').addEventListener('click',e=>{if(e.target.closest('button')){document.body.classList.remove('drawer');label()}});
 };
+
+/* ==================== EDIT ACCESS ==================== */
+cloud.files.put=async(file,id,extra)=>{
+  const {url}=await api({action:'upload',id,size:file.size,...extra});
+  const t=toast(`${esc(file.name||'File')}<br><progress max="1" value="0"></progress>`);
+  try{await new Promise((ok,no)=>{
+    const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',file.type||'application/octet-stream');
+    x.upload.onprogress=e=>t.querySelector('progress').value=e.loaded/e.total;
+    x.onload=()=>x.status<300?ok():no(new Error('upload failed ('+x.status+')'));x.onerror=()=>no(new Error('network error'));x.send(file);
+  })}catch(e){await api({action:extra?'abort':'remove',id,...extra});throw e}finally{t.remove()}
+};
+const shareBoxBase=shareBox;
+shareBox=async folder=>{
+  await shareBoxBase(folder);
+  const box=$('box'), r=await sb.from('shares').select('*').eq('owner_id',user.id).eq('folder_id',folder);
+  box.querySelector('p small').textContent='Viewers can open and download. Editors can also add, rename and delete.';
+  $('mail').insertAdjacentHTML('afterend','<select id="role" style="font:inherit;padding:9px;border-radius:12px"><option value="view">Viewer</option><option value="edit">Editor</option></select>');
+  box.querySelectorAll('.item').forEach((row,n)=>{
+    const x=r.data[n], b=document.createElement('button');b.textContent=x.role==='edit'?'Editor ⇄':'Viewer ⇄';
+    b.onclick=async()=>{const res=await sb.rpc('set_role',{share_id:x.id,new_role:x.role==='edit'?'view':'edit'});if(res.error)return alert(res.error.message);shareBox(folder)};
+    row.querySelector('button').before(b);
+  });
+};
+const inviteBase=invite;
+invite=async folder=>{
+  const email=$('mail').value.trim().toLowerCase(), role=$('role').value;
+  await inviteBase(folder);
+  if(role==='edit'){const r=await sb.from('shares').select('id').eq('owner_id',user.id).eq('folder_id',folder).eq('email',email).maybeSingle();if(r.data){await sb.rpc('set_role',{share_id:r.data.id,new_role:'edit'});shareBox(folder)}}
+};
+async function edit(action,target,item={}){
+  const r=await sb.rpc('shared_edit',{share_id:shared.id,action,target,item});
+  if(r.error)return alert(r.error.message);
+  await openShared(shared.id,shared.cur);
+}
+const ask=async(q,v='')=>(await askBox(q,{value:v})||'').trim();
+async function addShared(kind){
+  const name=await ask('Name');if(!name)return;
+  const item={id:uid(),name};
+  if(kind==='add_link'){item.url=await ask('Link starting with https://');if(!item.url)return}
+  edit(kind,shared.cur,item);
+}
+async function uploadShared(list){
+  const share=shared.id, parent=shared.cur;
+  for(const file of [...list]){
+    const id=uid();
+    try{await cloud.files.put(file,id,{share,parent});const r=await sb.rpc('shared_edit',{share_id:share,action:'add_file',target:parent,item:{id,name:file.name}});if(r.error)throw r.error}
+    catch(e){alert('Could not upload '+file.name+': '+e.message)}
+  }
+  if(shared)await openShared(share,shared.cur);
+}
+const editBase=render;
+render=function(){
+  editBase();
+  const right=$('right');
+  if(!right||tab!=='home'||!shared||invites.find(i=>i.id===shared.id)?.role!=='edit')return;
+  const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b};
+  const menu=()=>{const d=document.createElement('details');d.innerHTML='<summary aria-label="Options">⋮</summary><div class="drop"></div>';return d};
+  const top=menu(), pick=document.createElement('input');pick.type='file';pick.multiple=true;pick.hidden=true;pick.onchange=()=>uploadShared(pick.files);
+  top.lastChild.append(button('Create folder',()=>addShared('add_folder')),button('Upload files',()=>pick.click()),button('Add link',()=>addShared('add_link')));
+  const head=right.querySelector('section .row');head.style.justifyContent='space-between';head.append(top,pick);
+  const folders=shared.folders.filter(f=>f.parent===shared.cur);
+  right.querySelectorAll('section .grid .folder').forEach((card,n)=>{
+    const f=folders[n], d=menu();if(!f)return;
+    d.lastChild.append(button('Rename',async()=>{const name=await ask('New name',f.name);if(name)edit('rename',f.id,{name})}),button('Delete',()=>yes('Delete this folder? The owner can restore it from Trash.').then(v=>v&&edit('delete',f.id))));
+    card.append(d);
+  });
+  const files=shared.files.filter(f=>f.parent===shared.cur);
+  right.querySelectorAll('section .file').forEach(row=>{
+    const name=row.querySelector('a')?.textContent.replace(/^(📌 |🔗 )+/,''), f=files.find(x=>x.name===name);
+    if(f)row.querySelector('.drop').append(button('Delete',()=>yes('Delete this file? The owner can restore it from Trash.').then(v=>v&&edit('delete',f.id))));
+  });
+};
+
+/* ==================== OPEN IN NEW TAB ==================== */
+const linked=new URLSearchParams(location.search);
+if(linked.get('file'))$('intro')?.remove();
+const linkBase=render;
+render=function(){
+  linkBase();
+  document.querySelectorAll('#right .file>a[onclick]').forEach(a=>{
+    const id=a.getAttribute('onclick').match(/viewFile\('(\w+)'\)/)?.[1];
+    if(id)a.href='?file='+id+(shared?'&share='+shared.id:'');
+  });
+};
+// Ctrl, Cmd or Shift click opens a new tab; a plain click stays in the app
+document.addEventListener('click',e=>{
+  const a=e.target.closest?.('#right .file>a[href^="?file="]');if(!a)return;
+  if(e.ctrlKey||e.metaKey||e.shiftKey)e.stopPropagation();else e.preventDefault();
+},true);
+let opened=false;
+const loadForLink=load;
+load=async()=>{
+  await loadForLink();
+  const id=linked.get('file'), share=linked.get('share');
+  if(opened||!id)return;opened=true;
+  if(share){
+    const invite=invites.find(i=>i.id===share&&i.status==='accepted');if(!invite)return alert('You no longer have access to this file.');
+    await openShared(share);
+  }
+  const f=(shared||S).files.find(x=>x.id===id);if(!f)return alert('This file is no longer available.');
+  if(shared)shared.cur=f.parent;else cur=f.parent;
+  render();viewFile(id);
+};
+
+/* ==================== THEMED POP-UPS ==================== */
+function askBox(message,{value,type='text',cancel=true}={}){
+  return new Promise(done=>{
+    const d=document.createElement('dialog'),input=value!==undefined;d.id='ask';
+    d.innerHTML=`<p></p>${input?'<input>':''}<div class="row">${cancel?'<button data-no>Cancel</button>':''}<button class="p" data-ok>OK</button></div>`;
+    d.querySelector('p').textContent=message;
+    const field=d.querySelector('input');if(field){field.type=type;field.value=value;field.onkeydown=e=>{if(e.key==='Enter')finish(true)}}
+    const finish=ok=>{d.close();d.remove();done(input?(ok?field.value:null):ok)};
+    d.querySelector('[data-ok]').onclick=()=>finish(true);
+    d.querySelector('[data-no]')?.addEventListener('click',()=>finish(false));
+    d.oncancel=e=>{e.preventDefault();finish(false)};
+    document.body.append(d);d.showModal();(field||d.querySelector('[data-ok]')).focus();
+  });
+}
+const yes=message=>askBox(message);
+window.alert=message=>{askBox(message,{cancel:false})};
 </script>
 </body>
 </html>
